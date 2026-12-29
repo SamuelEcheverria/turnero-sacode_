@@ -2,7 +2,7 @@
 
 Especificación de la API del sistema de gestión de turnos para sucursales.
 
-**Estado:** versión 1.2.0, en revisión.
+**Estado:** versión 1.6.0, en revisión.
 
 ## Contenido
 
@@ -32,7 +32,7 @@ Luego abre http://localhost:8000. Si abres `index.html` con doble clic no funcio
    npx @redocly/cli lint docs/openapi.yaml
    ```
 
-   El aviso `info-license` es normal, porque el proyecto todavía no tiene una licencia definida.
+   Hay dos avisos normales: `info-license`, porque el proyecto todavía no tiene una licencia definida, y `operation-4xx-response`, porque consultar los colores no tiene errores del usuario.
 3. Sube el cambio a la rama `main`. La página se actualiza sola en unos minutos.
 
 ## Publicación en GitHub Pages

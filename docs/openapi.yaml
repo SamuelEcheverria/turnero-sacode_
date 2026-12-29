@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: API de Gestión de Turnos — Turnero SACODE
-  version: "1.4.0"
+  version: "1.6.0"
   description: |
     Contrato REST del sistema de gestión de turnos para sucursales (Turnero SACODE).
 
@@ -49,8 +49,7 @@ tags:
   - name: Sucursales
     description: Registro, edición y eliminación de sucursales.
   - name: Configuracion
-    description: Reglas de atención de cada sucursal, en un solo lugar.
-  - {name: Apariencia, description: Colores de la empresa.}
+    description: Apariencia de la empresa y reglas de atención de cada sucursal.
   - name: Kioskos
     description: Registro, edición, asignación y contenido de los kioskos.
   - name: Categorias
@@ -1052,7 +1051,7 @@ components:
           description: Lista completa de categorías que usa la sucursal.
           uniqueItems: true
 
-    RespuestaApariencia:
+    RespuestaConfiguracionEmpresa:
       type: object
       required: [color_principal, color_fondo]
       properties:
@@ -1067,7 +1066,7 @@ components:
           description: Color de fondo, en hexadecimal.
           example: '#FFFFFF'
 
-    SolicitudEditarApariencia:
+    SolicitudEditarConfiguracionEmpresa:
       type: object
       description: Solo se envían los datos que se quieren cambiar.
       minProperties: 1
@@ -1370,39 +1369,39 @@ paths:
         "404": {$ref: '#/components/responses/NoEncontrado'}
         "500": {$ref: '#/components/responses/ErrorInterno'}
 
-  /apariencia:
+  /configuracion:
     get:
-      tags: [Apariencia]
-      operationId: obtenerApariencia
-      summary: Consultar colores de la empresa
-      description: La usan el panel, el kiosko, la pantalla de sala y la página del cliente para mostrarse con los colores de la empresa. No requiere sesión.
+      tags: [Configuracion]
+      operationId: obtenerConfiguracionEmpresa
+      summary: Consultar configuración de la empresa
+      description: Devuelve la apariencia de la empresa. La usan el panel, el kiosko, la pantalla de sala y la página del cliente para mostrarse con los colores de la empresa. No requiere sesión.
       security: []
       responses:
         "200":
           description: Colores actuales.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RespuestaApariencia'}
+              schema: {$ref: '#/components/schemas/RespuestaConfiguracionEmpresa'}
         "500": {$ref: '#/components/responses/ErrorInterno'}
     patch:
-      tags: [Apariencia]
-      operationId: editarApariencia
-      summary: Cambiar colores de la empresa
+      tags: [Configuracion]
+      operationId: editarConfiguracionEmpresa
+      summary: Editar configuración de la empresa
       description: |-
-        Solo se envían los datos que se quieren cambiar. Los colores van en hexadecimal, por ejemplo `#0B5FFF`.
+        Permite cambiar la apariencia de la empresa (`color_principal` y `color_fondo`), que es la misma en todas las sucursales. Solo se envían los datos que se quieren cambiar. Los colores van en hexadecimal, por ejemplo `#0B5FFF`.
 
         **Permiso:** administrador.
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/SolicitudEditarApariencia'}
+            schema: {$ref: '#/components/schemas/SolicitudEditarConfiguracionEmpresa'}
       responses:
         "200":
           description: Colores actualizados.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/RespuestaApariencia'}
+              schema: {$ref: '#/components/schemas/RespuestaConfiguracionEmpresa'}
         "400": {$ref: '#/components/responses/SolicitudInvalida'}
         "401": {$ref: '#/components/responses/NoAutorizado'}
         "403": {$ref: '#/components/responses/Prohibido'}
