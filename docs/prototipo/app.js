@@ -74,6 +74,30 @@ function qr(codigo) {
 }
 
 /* ---------- Kiosko ---------- */
+// Teclado en pantalla: solo números para cédula y teléfono, letras para el nombre.
+const NUMEROS = ['123', '456', '789'], LETRAS = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
+function campoActivo() {
+  const k = de(S.kioskos, ui.kiosko), vis = Object.entries(de(S.sucursales, k.suc).cfg.campos).filter(([, r]) => r.visible).map(([n]) => n);
+  return vis.includes(ui.campoK) ? ui.campoK : vis[0];
+}
+function vTeclado() {
+  const n = campoActivo(); if (!n) return '';
+  const num = !!AJUSTES.formatoDatos[n], t = (x, txt = x, cls = '', que = '') => btn('tecla', txt, 'tecla ' + cls, x, que ? `aria-label="${que}"` : ''), linea = l => `<div>${l}</div>`;
+  const borrar = t('borrar', 'Borrar', 'ancha', 'Borrar el último carácter');
+  return `<div class="teclado ${num ? 'num' : ''}" role="group" aria-label="Teclado para ${AJUSTES.datosCliente[n].toLowerCase()}">${num
+    ? NUMEROS.map(f => linea([...f].map(c => t(c)).join(''))).join('') + linea(t('limpiar', 'Limpiar', 'ancha', 'Borrar todo el campo') + t('0') + borrar)
+    : LETRAS.map(f => linea([...f].map(c => t(c)).join(''))).join('') + linea(t('tilde', 'Tilde', 'ancha', 'Poner o quitar tilde a la última vocal') + t('espacio', 'Espacio', 'espacio') + borrar)}</div>`;
+}
+const TILDES = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' };
+const SINTILDE = Object.fromEntries(Object.entries(TILDES).map(([a, b]) => [b, a]));
+function teclear(x) {
+  const n = campoActivo(), v = val('turno', n), fin = v.slice(-1), x1 = String(x);
+  const nuevo = x1 === 'borrar' ? v.slice(0, -1) : x1 === 'limpiar' ? '' : x1 === 'espacio' ? (v && fin !== ' ' ? v + ' ' : v)
+    : x1 === 'tilde' ? v.slice(0, -1) + (TILDES[fin] ?? SINTILDE[fin] ?? fin) : v + (!v || fin === ' ' ? x1 : x1.toLowerCase());
+  (ui.f.turno ??= {})[n] = nuevo.slice(0, AJUSTES.formatoDatos[n]?.largo ?? 60);
+  // El cursor queda al final del campo que se está llenando.
+  queueMicrotask(() => { const c = $('turno-' + n); if (c) { c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length); } });
+}
 function vKiosko() {
   if (!ui.kiosko) return '<p class="aviso">No hay kioskos registrados. Crea uno en el Panel.</p>';
   const k = de(S.kioskos, ui.kiosko), suc = k.suc && de(S.sucursales, k.suc);
@@ -94,7 +118,7 @@ function vKiosko() {
   if (!abierta(suc, ahora())) return tope('reclamos', 'Sucursal cerrada', suc.abre ? `Atendemos de ${suc.abre} a ${suc.cierra}.` : 'Esta sucursal todavía no tiene horario de atención.');
   if (ui.paso === 'datos') {
     const c = de(S.categorias, ui.cat), vis = Object.entries(suc.cfg.campos).filter(([, r]) => r.visible);
-    return marco(`<form data-form="turno" novalidate><p class="sub">${h(c.nombre)}</p><h3>Escribe tus datos</h3>${errorDe('turno')}${vis.map(([n, r]) => campo('turno', n, AJUSTES.datosCliente[n] + (r.requerido ? '' : ' (opcional)'), AJUSTES.formatoDatos[n] ? { extra: `inputmode="numeric" maxlength="${AJUSTES.formatoDatos[n].largo}" data-num` } : {})).join('')}<small>Es una demostración: usa datos inventados.</small>
+    return marco(`<form data-form="turno" novalidate><p class="sub">${h(c.nombre)}</p><h3>Escribe tus datos</h3>${errorDe('turno')}${vis.map(([n, r]) => campo('turno', n, AJUSTES.datosCliente[n] + (r.requerido ? '' : ' (opcional)'), AJUSTES.formatoDatos[n] ? { extra: `inputmode="none" maxlength="${AJUSTES.formatoDatos[n].largo}" data-num ${n === campoActivo() ? 'data-activo' : ''}` } : { extra: `inputmode="none" maxlength="60" ${n === campoActivo() ? 'data-activo' : ''}` })).join('')}${vTeclado()}<small>Es una demostración: usa datos inventados.</small>
     <div class="pie"><button class="pri">Sacar turno</button>${btn('kFin', 'Volver')}</div></form>`);
   }
   if (ui.paso === 'noprio') return tope('prioridad', 'Atención prioritaria no disponible', 'Este kiosko no la ofrece. Acércate a recepción y te ayudarán con tu turno.', btn('kFin', 'Volver', 'pri'));
@@ -182,7 +206,7 @@ function vCaja() {
   const caja = cajaDe(u), f = ordenarFila(S, u.suc), t = turnoDeCaja(S, u.suc, caja), c = t && de(S.categorias, t.cat);
   const datos = t ? Object.entries(t.datos).map(([k, v]) => `${AJUSTES.datosCliente[k]}: ${h(v)}`).join(' · ') : '';
   return `<div class="caja"><header><div><b>${h(u.nombre)}</b><span>${nomSuc(u.suc)}</span></div><label for="caja-sel">Atiendo en <select id="caja-sel" data-set="caja">${opciones(AJUSTES.cajas.map(x => [x, x]), caja)}</select></label>${btn('salir', 'Cerrar sesión', 'texto', 'caja')}</header>
-  ${errorDe('caja')}<div class="dos"><div class="actual">${t ? `<span>Atendiendo · ${h(c.nombre)}</span><strong>${t.numero}</strong>${datos ? `<p>${datos}</p>` : ''}<div class="fila">${btn('atendido', 'Atendido', 'pri', t.id)}${btn('perdido', 'No se presentó', '', t.id)}</div>`
+  ${errorDe('caja')}<div class="dos"><div class="actual">${t ? `<span>Atendiendo · ${h(c.nombre)}</span><strong>${t.numero}</strong>${datos ? `<p>${datos}</p>` : ''}${ui.confirmar === 'perdido|' + t.id ? `<div class="confirma"><p>¿Marcar ${t.numero} como perdido? El cliente tendrá ${de(S.sucursales, u.suc).cfg.recuperacion} min para recuperarlo.</p><div class="fila">${btn('perdido', 'Sí, no se presentó', 'mal', t.id)}${btn('noCancelar', 'No, volver')}</div></div>` : `<div class="fila">${btn('atendido', 'Atendido', 'pri', t.id)}${btn('pedirPerdido', 'No se presentó', 'mal', t.id)}</div>`}`
     : `<span>${h(caja)} libre</span><strong class="calma">${f.length ? `Sigue ${f[0].numero}` : 'Fila vacía'}</strong>${btn('llamar', 'Llamar siguiente', 'pri grande')}`}</div>
   <div class="cola"><h4>${f.length ? plural(f.length, 'turno en espera', 'turnos en espera') : 'Sin turnos en espera'}</h4><ol>${f.slice(0, 8).map(x => `<li class="${x.vuln ? 'v' : ''}"><b>${x.numero}</b><span>${h(de(S.categorias, x.cat).nombre)}</span><small>${hora(x.creado)}</small></li>`).join('')}</ol>${f.length > 8 ? `<small>y ${f.length - 8} más</small>` : ''}</div></div></div>`;
 }
@@ -203,7 +227,7 @@ function vAcceso(donde) {
 const SECCIONES = {
   sucursales: ['Sucursales', ['administrador']], kioskos: ['Kioskos', ['administrador', 'gerente', 'tecnico']], categorias: ['Categorías', ['administrador']],
   pantallas: ['Pantallas', ['administrador', 'gerente', 'tecnico']], publicidad: ['Publicidad', ['administrador']], usuarios: ['Usuarios', ['administrador']],
-  atencion: ['Reglas de atención', ['administrador', 'gerente']], turnos: ['Turnos perdidos', ['administrador']], reportes: ['Reportes', ['administrador', 'gerente']], apariencia: ['Colores de la empresa', ['administrador']],
+  configuracion: ['Configuración', ['administrador', 'gerente']], turnos: ['Turnos perdidos', ['administrador']], reportes: ['Reportes', ['administrador', 'gerente']],
 };
 const permitidas = u => Object.keys(SECCIONES).filter(k => SECCIONES[k][1].includes(u.rol));
 const asignar = (f, col, que) => formulario(f, `Asignar ${que} a una sucursal`, campo(f, 'id', { kioskos: 'Kiosko', pantallas: 'Pantalla', usuarios: 'Usuario' }[col], { ops: vivos(S[col]).filter(x => x.rol !== 'administrador').map(x => [x.id, conSuc(x)]) }) + campo(f, 'suc', 'Sucursal', { ops: listaSuc() }), 'Asignar');
@@ -214,7 +238,7 @@ const marcaInactivo = x => x.activo === false ? ' <span class="estado inactivo">
 function acciones(col, x) {
   const id = `${col}|${x.id}`, n = h(x.nombre || x.correo), yo = x.id === ui.sesion.panel;
   if (ui.confirmar === id) return `<div class="acc"><p>¿Eliminar ${n}? No se podrá recuperar desde el panel.</p>${btn('eliminar', 'Sí, eliminar', 'chico mal', id)}${btn('noCancelar', 'No', 'chico')}</div>`;
-  return `<div class="acc">${btn('editar', 'Editar', 'chico', id, `aria-label="Editar ${n}"`)}${yo ? '' : btn('activar', x.activo === false ? 'Activar' : 'Desactivar', 'chico', id, `aria-label="${x.activo === false ? 'Activar' : 'Desactivar'} ${n}"`)}${x.suc ? btn('quitar', 'Quitar sucursal', 'chico', id, `aria-label="Quitar ${n} de su sucursal"`) : ''}${yo ? '' : btn('pedirEliminar', 'Eliminar', 'chico', id, `aria-label="Eliminar ${n}"`)}</div>`;
+  return `<div class="acc">${btn('editar', 'Editar', 'chico', id, `aria-label="Editar ${n}"`)}${yo ? '' : btn('activar', x.activo === false ? 'Activar' : 'Desactivar', 'chico', id, `aria-label="${x.activo === false ? 'Activar' : 'Desactivar'} ${n}"`)}${x.suc ? btn('quitar', 'Quitar sucursal', 'chico', id, `aria-label="Quitar ${n} de su sucursal"`) : ''}${yo ? '' : btn('pedirEliminar', 'Eliminar', 'chico mal', id, `aria-label="Eliminar ${n}"`)}</div>`;
 }
 // Muestra el formulario de edición en lugar del de creación.
 function oEditar(col, nuevo) {
@@ -247,6 +271,7 @@ function estiloMarca({ principal: p, fondo: f }) {
   return { '--azul': p, '--sobre': sobre(p), '--t1': legible(p, '#ffffff'), '--t2': legible(p, '#1c2126'), '--fondo': f, '--sobrefondo': sobre(f) };
 }
 const PANEL = {
+  configuracion: u => `<h3>Reglas de atención</h3>${ui.cfgSuc ? PANEL.atencion(u) : '<p class="aviso">Primero registra una sucursal.</p>'}${esAdmin(u) ? `<h3>Apariencia de la empresa</h3>${PANEL.apariencia()}` : ''}`,
   apariencia: () => {
     const d = ui.f.marca ??= { ...S.marca }, ok = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#000000';
     return `<p>Se aplican al kiosko, la pantalla de sala, el celular, la caja, el panel y el reporte, en todas las sucursales. El color del texto se ajusta solo para que siempre se lea.</p><div class="par">
@@ -261,7 +286,7 @@ const PANEL = {
     ${formulario('habilitar', 'Habilitar una categoría', campo('habilitar', 'cat', 'Categoría', { ops: vivos(S.categorias).map(c => [c.id, c.nombre]) }) + `<fieldset><legend>Kioskos</legend>${vivos(S.kioskos).map(k => check('habilitar', 'k_' + k.id, h(conSuc(k)))).join('')}</fieldset>`, 'Habilitar')}</div>`),
   categorias: () => errorDe('quitar') + tabla(['Letra', 'Nombre visible', 'Descripción', 'Sucursales que la usan', 'Acciones'], vivos(S.categorias).map(c => [`<b>${c.prefijo}</b>`, `<b class="conico">${icono(c.icono)}${h(c.nombre)}</b>${marcaInactivo(c)}`, (h(c.desc) || '-') + (c.vuln ? ' <span class="tenue">(prioritaria)</span>' : ''), vivos(S.sucursales).filter(s => s.cfg.cats.includes(c.id)).map(s => h(s.nombre)).join(', ') || '<span class="tenue">Ninguna</span>', acciones('categorias', c)]))
     + `${oEditar('categorias', formulario('nuevaCat', 'Nueva categoría', campo('nuevaCat', 'nombre', 'Nombre visible') + campo('nuevaCat', 'letra', 'Letra del turno', { ayuda: 'Por ejemplo, P da turnos como P-023.', extra: 'maxlength="1"' }) + campo('nuevaCat', 'desc', 'Descripción (opcional)') + campo('nuevaCat', 'icono', 'Ícono (opcional)', { ops: Object.entries(NOMBRE_ICONO) }) + check('nuevaCat', 'vuln', 'Es de atención prioritaria'), 'Crear categoría'))}
-    <p class="tenue">Cada sucursal elige cuáles usa en Reglas de atención. Después se habilitan en sus kioskos.</p>`,
+    <p class="tenue">Cada sucursal elige cuáles usa en Configuración. Después se habilitan en sus kioskos.</p>`,
   pantallas: u => errorDe('quitar') + tabla(['Nombre', 'Ubicación', 'Tipo', 'Sucursal', 'Publicidad', ...(esAdmin(u) ? ['Acciones'] : [])], verDe(u, S.pantallas).map(p => [`<b>${h(p.nombre)}</b>${marcaInactivo(p)}`, h(p.ubicacion), AJUSTES.tiposPantalla[p.tipo], nomSuc(p.suc), p.tipo === 'turnos' ? '-' : plural(p.ads.length, 'contenido', 'contenidos'), ...(esAdmin(u) ? [acciones('pantallas', p)] : [])]))
     + (!esAdmin(u) ? '' : `<div class="par">${oEditar('pantallas', formulario('pantalla', 'Nueva pantalla', campo('pantalla', 'nombre', 'Nombre') + campo('pantalla', 'ubicacion', 'Ubicación') + campo('pantalla', 'tipo', 'Tipo', { ops: Object.entries(AJUSTES.tiposPantalla), ayuda: 'Mixta muestra turnos y publicidad.' }) + campo('pantalla', 'suc', 'Sucursal (opcional)', { ops: listaSuc(), primero: 'Asignar después' }), 'Guardar pantalla'))}${asignar('asigP', 'pantallas', 'una pantalla')}</div>`),
   publicidad: () => {
@@ -298,7 +323,7 @@ function vPanel() {
   const u = ui.sesion.panel && de(S.usuarios, ui.sesion.panel);
   if (!u) return `<div class="panel fuera">${vAcceso('panel')}</div>`;
   const p = permitidas(u), sec = p.includes(ui.seccion) ? ui.seccion : p[0], libre = !esAdmin(u) && !u.suc;
-  return `<div class="panel"><nav aria-label="Secciones del panel">${p.map(k => btn('seccion', SECCIONES[k][0], '', k, k === sec ? 'aria-current="page"' : '')).join('')}</nav><section class="contenido"><header><div><b>${h(u.nombre)}</b><span>${ROLES[u.rol]}${u.suc ? ', ' + nomSuc(u.suc) : ''}</span></div>${btn('salir', 'Cerrar sesión', 'texto', 'panel')}</header>${libre ? '<p class="aviso">Tu cuenta todavía no tiene sucursal. Pide a un administrador que te asigne una.</p>' : sec ? `<h2>${SECCIONES[sec][0]}</h2>${!ui.cfgSuc && ['atencion', 'turnos'].includes(sec) ? '<p class="aviso">Primero registra una sucursal.</p>' : PANEL[sec](u)}` : '<p class="aviso">Tu cuenta trabaja desde la vista Caja.</p>'}</section></div>`;
+  return `<div class="panel"><nav aria-label="Secciones del panel">${p.map(k => btn('seccion', SECCIONES[k][0], '', k, k === sec ? 'aria-current="page"' : '')).join('')}</nav><section class="contenido"><header><div><b>${h(u.nombre)}</b><span>${ROLES[u.rol]}${u.suc ? ', ' + nomSuc(u.suc) : ''}</span></div>${btn('salir', 'Cerrar sesión', 'texto', 'panel')}</header>${libre ? '<p class="aviso">Tu cuenta todavía no tiene sucursal. Pide a un administrador que te asigne una.</p>' : sec ? `<h2>${SECCIONES[sec][0]}</h2>${!ui.cfgSuc && sec === 'turnos' ? '<p class="aviso">Primero registra una sucursal.</p>' : PANEL[sec](u)}` : '<p class="aviso">Tu cuenta trabaja desde la vista Caja.</p>'}</section></div>`;
 }
 
 /* ---------- Página ---------- */
@@ -366,7 +391,7 @@ function entrarComo(u, donde) {
 }
 function sacarTurno() {
   const t = hacer('turno', () => emitirTurno(S, ui.kiosko, ui.cat, ui.f.turno ?? {}, ahora()));
-  if (t) { ui.paso = 'ticket'; ui.ticket = t.id; limpiar('turno'); }
+  if (t) { ui.paso = 'ticket'; ui.ticket = t.id; ui.campoK = null; limpiar('turno'); }
 }
 
 const ENVIOS = {
@@ -386,7 +411,7 @@ const ENVIOS = {
     const [col, id] = ui.editar.split('|');
     if (hacer('editar', () => editarRegistro(S, col, id, d), 'Cambios guardados')) { ui.editar = null; limpiar('editar'); }
   },
-  nuevaCat: d => hacer('nuevaCat', () => crearCategoria(S, d), r => `Categoría ${r.nombre} creada. Elige qué sucursales la usan en Reglas de atención.`) && limpiar('nuevaCat'),
+  nuevaCat: d => hacer('nuevaCat', () => crearCategoria(S, d), r => `Categoría ${r.nombre} creada. Elige qué sucursales la usan en Configuración.`) && limpiar('nuevaCat'),
   marca: d => hacer('marca', () => guardarMarca(S, d), 'Colores guardados') && limpiar('marca'),
   usaCats: () => { const s = usuarioPanel().suc || ui.cfgSuc; if (hacer('usaCats', () => elegirCategorias(S, s, ui.cats ?? de(S.sucursales, s).cfg.cats), 'Categorías de la sucursal guardadas')) ui.cats = ui.orden = null; },
   avisoCfg: d => hacer('avisoCfg', () => guardarAviso(S, usuarioPanel().suc || ui.cfgSuc, d.turnos ?? ''), 'Aviso guardado') && limpiar('avisoCfg'),
@@ -405,7 +430,8 @@ const ACCIONES = {
     if (de(S.categorias, x).vuln && !k.cats.includes(x)) { ui.paso = 'noprio'; return; }
     if (Object.values(de(S.sucursales, k.suc).cfg.campos).some(r => r.visible)) ui.paso = 'datos'; else sacarTurno();
   },
-  kFin: () => { ui.paso = 'inicio'; limpiar('turno'); delete ui.e.turno; },
+  tecla: teclear,
+  kFin: () => { ui.paso = 'inicio'; ui.campoK = null; limpiar('turno'); delete ui.e.turno; },
   escanear: x => { ui.codigo = x; ui.aviso = null; ui.confirmar = null; delete ui.e.celular; ui.paso = 'inicio'; if (vista === 'kiosko') location.hash = 'celular'; else $('z-celular').scrollIntoView({ block: 'nearest' }); },
   avisos: () => {
     if (ui.navegador === 'safari') { ui.e.celular = { _: 'Safari de iPhone no admite estos avisos. Usa Chrome o Edge en otro equipo, o mira la pantalla de la sala.' }; return; }
@@ -418,7 +444,8 @@ const ACCIONES = {
   recuperar: () => hacer('celular', () => recuperarTurno(S, ui.codigo, ahora())),
   llamar: () => hacer('caja', () => llamarSiguiente(S, de(S.usuarios, ui.sesion.caja).suc, cajaDe(de(S.usuarios, ui.sesion.caja)), ahora())),
   atendido: x => hacer('caja', () => cerrarTurno(S, x, 'atendido', ahora())),
-  perdido: x => hacer('caja', () => cerrarTurno(S, x, 'perdido', ahora())),
+  pedirPerdido: x => { ui.confirmar = 'perdido|' + x; },
+  perdido: x => { hacer('caja', () => cerrarTurno(S, x, 'perdido', ahora())); ui.confirmar = null; },
   salir: x => {
     if (x === 'caja' && !hacer('caja', () => { cerrarCaja(S, de(S.usuarios, ui.sesion.caja)); })) return;
     ui.sesion[x] = null; ui.f = {}; ui.e = {};
@@ -471,6 +498,12 @@ const CARGAS = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const x = b.dataset.x; ACCIONES[b.dataset.act](x !== '' && !isNaN(x) ? +x : x); pintar();
+});
+// Tocar una tecla no quita el cursor del campo; tocar un campo cambia el teclado.
+document.addEventListener('mousedown', e => { if (e.target.closest('.tecla')) e.preventDefault(); });
+document.addEventListener('focusin', e => {
+  const c = e.target; if (c.dataset?.f !== 'turno' || c.name === campoActivo()) return;
+  ui.campoK = c.name; pintar();
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.dataset.form; ENVIOS[f](ui.f[f] ?? {}); pintar();

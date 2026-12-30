@@ -33,7 +33,7 @@ main{padding:14px max(16px,2.5vw) 40px;max-width:1500px;margin:auto}
 .rotulo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;margin-bottom:8px;font-weight:700}.rotulo:empty{display:none}.rotulo select{width:auto;flex:0 1 auto;max-width:100%;font-weight:500}
 .v-recorrido{display:grid;gap:20px;grid-template:"k s c" auto "k j c" 1fr/minmax(0,300px) minmax(0,1fr) minmax(0,300px)}
 .z-kiosko{grid-area:k}.z-sala{grid-area:s}.z-caja{grid-area:j}.z-celular{grid-area:c}
-.v-kiosko,.v-sala,.v-celular,.v-caja,.v-panel{display:block}.v-kiosko .zona{max-width:520px;margin:auto}.v-celular .zona{max-width:380px;margin:auto}.v-caja .zona{max-width:1000px;margin:auto}
+.v-kiosko,.v-sala,.v-celular,.v-caja,.v-panel{display:block}.v-kiosko .zona{max-width:640px;margin:auto}.v-celular .zona{max-width:380px;margin:auto}.v-caja .zona{max-width:1000px;margin:auto}
 .v-recorrido .rotulo{flex-wrap:nowrap}.v-recorrido .rotulo label{flex:none}
 @media(max-width:1080px){.v-recorrido{grid-template:"s s" "k c" "j j"/1fr 1fr}}
 @media(max-width:620px){.v-recorrido{grid-template:"k" "s" "j" "c"/minmax(0,1fr)}}
@@ -41,8 +41,10 @@ main{padding:14px max(16px,2.5vw) 40px;max-width:1500px;margin:auto}
 .kiosko{border:10px solid #000;border-radius:18px;background:#fff;color:#0c0f12;color-scheme:light;--bg:#fff;--linea:#c9d0d5;--tenue:#555d64;--mal:#b3261e;--malf:#fde9e7;min-height:640px;display:flex;flex-direction:column;overflow:hidden}
 .kiosko header{background:var(--fondo);color:var(--sobrefondo);display:flex;justify-content:space-between;padding:8px 14px 16px;font-size:18px}
 .kiosko .cuerpo,.kiosko form{flex:1;display:flex;flex-direction:column;gap:14px}.kiosko .cuerpo{padding:20px 16px}.kiosko h3{font-size:28px}
+.kiosko button{min-height:64px;font-size:20px;border-radius:12px}.kiosko form input{min-height:60px;font-size:24px}.kiosko form input[data-activo]{border:3px solid var(--azul2)}.kiosko form .campo label{font-size:18px}.kiosko form .pie{grid-template-columns:2fr 1fr}
+.teclado{display:grid;gap:6px;touch-action:manipulation}.teclado>div{display:flex;gap:6px;justify-content:center}.teclado .tecla{flex:1 1 0;min-width:0;min-height:62px;padding:0;font-size:24px;background:#eef1f3}.teclado .tecla:active{background:var(--azul);color:var(--sobre)}.teclado .tecla.ancha{font-size:17px}.teclado:not(.num) .ancha{flex-grow:1.4}.teclado:not(.num) .espacio{flex-grow:3;font-size:17px}
 .cats{display:grid;gap:12px;flex:1;align-content:start}
-.cat{display:flex;align-items:center;gap:14px;text-align:left;padding:18px 14px;border:0;background:var(--azul);color:var(--sobre);border-radius:12px;width:100%}.cat:hover{background:color-mix(in srgb,var(--azul) 84%,var(--sobre))}.cat .ico{width:38px;height:38px}.cat b{display:block;font-size:21px;line-height:1.15}.cat small{color:inherit;font-weight:500;font-size:14px}
+.kiosko .cat{min-height:96px}.cat{display:flex;align-items:center;gap:14px;text-align:left;padding:18px 14px;border:0;background:var(--azul);color:var(--sobre);border-radius:12px;width:100%}.cat:hover{background:color-mix(in srgb,var(--azul) 84%,var(--sobre))}.cat .ico{width:38px;height:38px}.cat b{display:block;font-size:21px;line-height:1.15}.cat small{color:inherit;font-weight:500;font-size:14px}
 .cat.prio{background:var(--fondo);color:var(--sobrefondo);border:1px solid color-mix(in srgb,var(--sobrefondo) 25%,var(--fondo))}.cat.prio:hover{background:color-mix(in srgb,var(--fondo) 85%,var(--sobrefondo))}
 .sub{font-weight:700;color:var(--azul2)}
 .pie{display:grid;gap:10px;margin-top:auto}
@@ -105,3 +107,4 @@ input[type=color]{padding:4px;height:48px;cursor:pointer}.campo.ancho{grid-colum
 #previa{container-type:inline-size;margin-top:10px;border-radius:12px;overflow:hidden;background:var(--fondo);color:var(--sobrefondo);border:1px solid var(--linea)}#previa header,#previa p{padding:12px 18px;font-weight:600}#previa .turno{padding:20px 18px;animation:none}
 .v-sala .zona{max-width:max(640px,calc((100vh - 190px)*1.42));margin:auto}
 .acc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.acc p{flex-basis:100%;font-weight:600}.estado.inactivo{background:var(--malf);color:var(--mal)}.contenido table .acc{min-width:170px}
+.kiosko{container-type:inline-size}@container(max-width:420px){.teclado>div{gap:3px}.teclado .tecla{font-size:18px;border-radius:8px}.teclado .tecla.ancha,.teclado:not(.num) .espacio{font-size:14px}.kiosko form .pie button{font-size:17px;padding-inline:8px}}
